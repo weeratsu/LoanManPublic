@@ -47,3 +47,22 @@ canvas{max-width:100%!important}
  #syncBadge{bottom:8px;right:8px;font-size:11px}
 }
 @keyframes lmflash{0%,100%{background:transparent}25%,75%{background:#ffe08a}}tr.flash td{animation:lmflash 1.6s ease 1}
+
+/* ---- mobile v2: no iOS zoom, popup = bottom sheet, 1 column ---- */
+@media(max-width:768px){
+ input,select,textarea{font-size:16px!important}
+ .btn{min-height:38px}.btn.s{min-height:32px;padding:5px 10px}
+ .mbg{padding:0!important;align-items:flex-end!important}
+ .mbox{max-width:100%!important;width:100%!important;max-height:92vh;overflow-y:auto;border-radius:14px 14px 0 0!important;padding:14px 14px 0!important;-webkit-overflow-scrolling:touch}
+ .mbox .row{display:grid!important;grid-template-columns:1fr;gap:10px}
+ .mbox .row>div,.mbox .row>label{width:100%;min-width:0}
+ .mbox input,.mbox select{width:100%!important;max-width:100%!important;box-sizing:border-box}
+ .mbox .pform{grid-template-columns:1fr 1fr}.mbox .pf2,.mbox .pf3{grid-column:1/-1}
+ .mft{position:sticky;bottom:0;background:#fff;margin:12px -14px 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #eee;z-index:2}
+ .mft .btn{flex:1}
+ .shgrid{grid-template-columns:1fr}.shp input[type=number]{width:110px}
+ .ih{display:grid!important;grid-template-columns:1fr 1fr auto;gap:6px}
+ .addbar .btn{width:100%}
+ th,td{padding:6px}
+}
+.pos.neg0{color:#1e8449!important}.pos.zero0{color:#aaa!important}

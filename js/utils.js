@@ -11,7 +11,7 @@ function txOf(id){return DB.txns.filter(function(t){return t.did===id}).sort(fun
 function getP(id){return (DB.people||[]).find(function(x){return x.id===id});}
 function pName(d){var p=d&&getP(d.pid);return p?p.name:'-';}
 function cLabel(d){return pName(d)+' · '+d.name;}
-function isClosed(d,c){if(d.status==='closed')return true;var has=(+d.openP>0)||(d.rows&&d.rows.length)||(DB.txns||[]).some(function(t){return t.did===d.id});return !!(has&&c&&c.last&&c.P<=0.005&&!c.per.some(function(p){return p.fc&&(p.borrow>0||p.cP>0.005)}));}
+function isClosed(d,c){return d.status==='closed';}
 function opts(list,val,all){return (all?'<option value="">'+all+'</option>':'')+list.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===val?' selected':'')+'>'+x[1]+'</option>'}).join('');}
 function migrate(){if(!DB.people)DB.people=[];if(!DB.banks)DB.banks=[['KBank','กสิกรไทย'],['SCB','ไทยพาณิชย์'],['BBL','กรุงเทพ'],['KTB','กรุงไทย'],['BAY','กรุงศรีอยุธยา'],['ttb','ทีทีบี'],['UOB','ยูโอบี']].map(function(x,i){return {id:'b'+(i+1),name:x[0],full:x[1]}});if(!DB.methods)DB.methods=[{id:'m1',name:'เงินสด',type:'cash'},{id:'m2',name:'โอนเงิน',type:'transfer'}];if(!DB.txns)DB.txns=[];DB.debtors.forEach(function(d){if(!d.pid||!getP(d.pid)){var nm=d.pname||d.person||(DB.people[0]&&DB.people[0].name)||d.name,p=DB.people.find(function(x){return x.name===nm});if(!p){p={id:nextId('p',DB.people),name:nm};DB.people.push(p);}d.pid=p.id;}});repair();bid2mid();}
 function nextId(pre,list){var n=0;list.forEach(function(x){var m=new RegExp('^'+pre+'(\\d+)$').exec(x.id||'');if(m)n=Math.max(n,+m[1]);});return pre+(n+1);}
@@ -61,3 +61,6 @@ function dueSum(ds){var L=ds.map(dueNow).filter(function(x){return x&&x.due>0}),
   L.forEach(function(x){o.due+=x.due;o.paid+=x.paid;o.left+=x.left;if(x.left>0&&(!o.end||x.end<o.end))o.end=x.end;});
   o.tip=L.map(function(x){return x.d.name+': ค้าง '+f(x.left)+(x.open?' (ไม่กำหนดวันคืน)':' / ดิว '+f(x.due)+' (ภายใน '+x.end+')')}).join('\n');return o;}
 function dmy(s){return s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(2,4):'';}
+
+/* คงค้าง: ติดลบ = เขียว (จ่ายเกิน/เราค้างเขา) · 0 = เทา */
+function colorBal(){document.querySelectorAll('td.pos,b.pos').forEach(function(e){var n=+e.textContent.replace(/[^\d.-]/g,'');e.classList.remove('neg0','zero0');if(n<-0.005){e.classList.add('neg0');e.title='ติดลบ = จ่ายเกิน / เราค้างเขา';}else if(Math.abs(n)<=0.005&&e.textContent.trim()!=='')e.classList.add('zero0');});}

@@ -1,3 +1,4 @@
+try{if(typeof Chart!=='undefined'){Chart.defaults.elements.line.borderWidth=1.5;Chart.defaults.elements.point.radius=0;}}catch(e){}
 /* ข้อมูล: ดึงจาก Google Sheet (public endpoint, อ่านอย่างเดียว ไม่มี token) — ถ้าไม่ได้ ใช้ data.js สำรอง */
 var LMP_SRC='';
 async function lmpItems(){var u=(window.LMP_CFG&&LMP_CFG.endpoint)||'';
@@ -41,3 +42,5 @@ function lmpFlash(){var d=getD($('selC').value);if(!d)return;var tx=txOf(d.id),c
   var p=c.per.find(function(p){return t.date>=p.b&&t.date<(p.nb||'9999')})||c.per.find(function(p){return t.date<=p.b});if(!p)return;
   var tr=[].find.call(box.querySelectorAll('tr'),function(r){return r.cells[1]&&r.cells[1].textContent.trim().indexOf(p.b)===0});if(!tr)return;
   setTimeout(function(){box.scrollTop=Math.max(tr.offsetTop-box.clientHeight/2,0);tr.classList.remove('flash');void tr.offsetWidth;tr.classList.add('flash');},400);}
+
+try{new MutationObserver(function(){clearTimeout(window.__cb);window.__cb=setTimeout(colorBal,50)}).observe(document.getElementById('view'),{childList:true,subtree:true});}catch(e){}
