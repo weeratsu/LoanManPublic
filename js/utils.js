@@ -52,7 +52,7 @@ function scrollLatest(id){var c=document.getElementById(id);if(!c)return;var rs=
   if(!t)return;c.scrollTop=Math.max(t.offsetTop-c.clientHeight/2,0);}
 
 /* ยอดที่ต้องคืนงวดปัจจุบัน ณ วันนี้ (ต่อสัญญา) · left = ยอดดิว − คืนแล้วในงวดนี้ */
-function dueNow(d){var td=today(),c0=calc(d,0,0);if(isClosed(d,c0))return null;var c=calc(d),p=null,end='';
+function dueNow(d){var td=today(),c0=calc(d,0,0);if(isClosed(d,c0))return null;if(d.start&&d.start>td)return null;var c=calc(d),p=null,end='';
   if(d.kind==='card'||d.kind==='hist'){p=c.per.find(function(x){return x.fc});if(!p)return null;return {d:d,due:p.paid,paid:0,left:p.paid,end:p.b};}
   p=c.per.find(function(x){return x.b<=td&&td<x.nb})||(c.per[0]&&td<c.per[0].b?c.per[0]:null);if(!p)return null;end=addDay(p.nb,-1);
   var st=p.idx===1?'0000':p.b,paid=txOf(d.id).filter(function(t){return t.type!=='borrow'&&t.date>=st&&t.date<=td&&t.date<p.nb}).reduce(function(s,t){return s+t.amt},0);
