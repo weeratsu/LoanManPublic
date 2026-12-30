@@ -65,7 +65,7 @@ function lmpDue(){var L=DB.debtors.map(function(d){return dueNow(d)}).filter(fun
 /* ---- Debtor view: กดชื่อสัญญา → แตกแถวประวัติธุรกรรม (read-only, ข้อมูลเฉพาะของลูกหนี้ที่ปลดล็อก PIN) ---- */
 function lmpTxRows(d){var c=calc(d,0,0),td=today(),E=[],R=c.per.filter(function(p){return !p.fc});
   if(d.kind==='card'||d.kind==='hist'){R.forEach(function(p){if(p.int>0.005)E.push({date:p.b,o:0,t:'int',amt:p.int,desc:'ดอกเบี้ย/ค่าธรรมเนียม งวด #'+p.idx});if(p.paid>0)E.push({date:p.pd||p.b,o:1,t:'repay',amt:p.paid,desc:'ชำระงวด #'+p.idx});});}
-  else{c.per.filter(function(p){return p.b<=td}).forEach(function(p){if(p.int>0.005)E.push({date:p.b,o:0,t:'int',amt:p.int,desc:'ดอกเบี้ยงวด '+dmy(p.b)+' ('+p.days+' วัน)'+(p.fc?' · ยังไม่ปิดงวด':'')});});
+  else{c.per.filter(function(p){return p.b<=td}).forEach(function(p){if(p.int>0.005)E.push({date:p.b,o:0,t:'int',amt:p.int,desc:'ดอกเบี้ยงวด '+dmy(p.b)+' ('+dmy(addDay(p.b,-p.days))+' – '+dmy(addDay(p.b,-1))+' · '+p.days+' วัน)'+(p.fc?' · ยังไม่ปิดงวด':'')});});
     txOf(d.id).filter(function(t){return t.date<=td}).forEach(function(t){E.push({date:t.date,o:1,t:t.type,amt:+t.amt||0,desc:t.note||''});});}
   E.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.o-b.o});return {c:c,E:E};}
 function lmpTxHtml(d){var X=lmpTxRows(d),c=X.c,bal=+d.openP||0,lent=+d.openP||0,paid=0,TY={borrow:['Dr','tb'],repay:['Cr','tr'],int:['Dr · ดอก','ti']};
@@ -139,7 +139,7 @@ function lmpDueM(){var L=DB.debtors.map(function(d){return dueNow(d)}).filter(fu
   lmpExpSh=function(a){if(!isM())return _s(a);showPop('🍽 แชร์เงิน',lmpShHtmlM());};})();
 
 /* ซ่อน/แสดงสัญญาที่ปิดแล้ว (จำค่าในเบราว์เซอร์นี้ระหว่างเปิดหน้า) */
-var LMP_HC=false;
+var LMP_HC=true;
 function lmpHideBar(){var t=$('cTbl');if(!t)return;var card=t.closest('.card'),h=card&&card.querySelector('h3');if(h&&!$('hcBtn')){h.style.display='flex';h.style.justifyContent='space-between';h.style.alignItems='center';h.insertAdjacentHTML('beforeend','<label id="hcBtn" style="font-size:13px;font-weight:400;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" onchange="LMP_HC=this.checked;lmpApplyHC()" style="width:auto"> ซ่อนที่ปิดแล้ว</label>');}
   var cb=$('hcBtn')&&$('hcBtn').querySelector('input');if(cb)cb.checked=LMP_HC;lmpApplyHC();}
 function lmpApplyHC(){document.querySelectorAll('#cTbl tr.closed,#cCards .mc.off').forEach(function(e){e.style.display=LMP_HC?'none':'';});}
