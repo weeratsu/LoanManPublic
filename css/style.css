@@ -72,3 +72,4 @@ table.sub{font-size:12px;margin-top:4px}table.sub th{background:#eef2f8}.ar{disp
 .tag.ti{background:#8a94a6}.xper{margin-top:10px}.xper summary{cursor:pointer;font-weight:600;padding:6px 0;color:#1f3b63}
 @media(max-width:768px){.xsum{grid-template-columns:1fr}}
 /*.xpop*/@media(max-width:768px){.xsum{grid-template-columns:1fr 1fr 1fr}.xsum b{font-size:14px}}
+/*.drcr0*/td.pos.zero0,td.neg.zero0{color:#aaa!important}
