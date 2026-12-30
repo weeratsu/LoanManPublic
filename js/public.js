@@ -23,7 +23,7 @@ function render(){var p=DB.people[0];$('who').textContent='👤 '+p.name;$('upd'
   var DU=dueSum(L.map(function(o){return o.d})),SO=DB.shares&&DB.shares.net<-0.005?-DB.shares.net:0;DU.left+=SO;DU.due+=SO;$('kpis').innerHTML='<div class="kpi" style="grid-column:1/-1;background:#fff8e6;border-left:4px solid #e67e22;cursor:pointer" onclick="lmpDue()" title="คลิกดูรายละเอียด"><small>💡 ยอดที่ต้องคืนงวดนี้ (ทุกสัญญา ณ วันนี้)'+(DU.end?' · ภายใน '+dmy(DU.end):'')+'</small><b class="pos">'+f(DU.left)+'</b> <small>ดิว '+f(DU.due)+' · Credit '+f(DU.paid)+'</small></div>';
   $('cTbl').innerHTML='<table><tr><th class="l">สัญญา</th><th class="l">ประเภท</th><th>ค่างวด</th><th class="l">เริ่ม</th><th>ยอดยกมา</th><th>Debit</th><th>Credit</th><th>คงเหลือ</th><th class="l">สถานะ</th></tr>'+L.map(function(o){var d=o.d,c=o.c,cl=isClosed(d,c);
     return '<tr'+(cl?' class="closed"':'')+'><td class="l"><a href="#" onclick="lmpExp(this,\''+d.id+'\');return false">'+d.name+'</a></td><td class="l">'+(KIND[d.kind]||KIND.daily)+(d.mname?' · '+d.mname:'')+'</td><td>'+f(typeof instAt==='function'?instAt(d,today()):+d.inst)+'</td><td class="l">'+(d.start||'')+'</td><td>'+f(+d.openP)+'</td><td class="pos">'+f(Math.max((c.tot.lent||0)-(+d.openP||0),0))+'</td><td class="neg">'+f(c.tot.paid)+'</td><td class="pos">'+f(c.P)+'</td><td class="l">'+(cl?'✅ ปิดแล้ว':'🟢 ผ่อนอยู่')+'</td></tr>'}).join('')+'</table>';
-  renderSh();lmpShRow();try{$('selC').closest('.card').style.display='none';}catch(e){}try{$('shBox').closest('.card').style.display='none';}catch(e){}try{$('txTbl').closest('.card').style.display='none';}catch(e){}$('selC').innerHTML=L.map(function(o){return '<option value="'+o.d.id+'">'+o.d.name+(isClosed(o.d,o.c)?' (ปิดแล้ว)':'')+'</option>'}).join('');renderC();}
+  renderSh();lmpShRow();lmpCards();try{$('selC').closest('.card').style.display='none';}catch(e){}try{$('shBox').closest('.card').style.display='none';}catch(e){}try{$('txTbl').closest('.card').style.display='none';}catch(e){}$('selC').innerHTML=L.map(function(o){return '<option value="'+o.d.id+'">'+o.d.name+(isClosed(o.d,o.c)?' (ปิดแล้ว)':'')+'</option>'}).join('');renderC();}
 function renderSh(){var s=DB.shares,el=$('shBox');if(!el)return;if(!s){el.parentNode.style.display='none';return;}el.parentNode.style.display='';
   var hd=s.net<-0.005?'คุณต้องจ่ายคืน <b class="pos">'+f(-s.net)+'</b>':s.net>0.005?'คุณจะได้คืน <b class="neg">'+f(s.net)+'</b>':'✅ เคลียร์แล้ว';
   el.innerHTML='<p>'+hd+'</p>'+(s.settle.length?'<p>'+s.settle.map(function(x){return x.from+' → '+x.to+' <b>'+f(x.amt)+'</b>'}).join('<br>')+'</p>':'')+
@@ -96,3 +96,44 @@ function lmpExpSh(a){var tr=a.closest('tr'),nx=tr.nextElementSibling;if(nx&&nx.c
 /* เปิดเป็น popup แทนแตกแถว (ประกาศทีหลัง = ใช้ตัวนี้) */
 function lmpExp(a,id){var d=getD(id);if(!d||!DB.debtors.some(function(x){return x.id===id}))return;showPop('📄 '+d.name,lmpTxHtml(d));}
 function lmpExpSh(a){showPop('🍽 แชร์เงิน',lmpShHtml());}
+
+/* ---- Mobile (≤768px): การ์ดแทนตาราง + bottom sheet (desktop ไม่เปลี่ยน) ---- */
+function isM(){return !!(window.matchMedia&&matchMedia('(max-width:768px)').matches);}
+function balCls(v){return v>0.005?'dr':v<-0.005?'cr':'z';}
+function mTog(el){var n=el.nextElementSibling;if(!n)return;var o=n.style.display==='none';n.style.display=o?'':'none';var a=el.querySelector('.ar');if(a&&a.textContent)a.textContent=o?'▾':'▸';}
+function mRow(tag,cls,title,sub,amt,acls,bal){return '<div class="mt"><div><span class="tag '+cls+'">'+tag+'</span>'+title+'<div class="md">'+sub+'</div></div><div class="mr"><span class="'+acls+'">'+amt+'</span>'+(bal!=null?'<div class="md">คงเหลือ '+bal+'</div>':'')+'</div></div>';}
+function mSum(a,b,c){return '<div class="msum"><div class="s1"><small>Debit สะสม</small><b class="dr">'+f(a)+'</b></div><div class="s2"><small>Credit สะสม</small><b class="cr">'+f(b)+'</b></div><div class="s3"><small>คงเหลือ</small><b class="'+balCls(c)+'">'+f(c)+'</b></div></div>';}
+function lmpCards(){var box=$('cCards');if(!box){var t=$('cTbl');if(!t)return;box=document.createElement('div');box.id='cCards';t.parentNode.insertBefore(box,t.nextSibling);}
+  var L=DB.debtors.map(function(d){return {d:d,c:calc(d,0,0)}}).sort(function(a,b){var x=isClosed(a.d,a.c)?1:0,y=isClosed(b.d,b.c)?1:0;return x-y||(b.d.start||'').localeCompare(a.d.start||'')});
+  var card=function(nm,sub,bal,cl,oc){return '<div class="mc'+(cl?' off':'')+'" onclick="'+oc+'"><div><div class="mn">'+nm+'</div><div class="md">'+sub+'</div></div><div class="mr"><b class="'+balCls(bal)+'">'+f(bal)+'</b><div class="md">คงเหลือ</div></div></div>';};
+  var S=DB.shares,so=S?-S.net:0,act=Math.abs(so)>0.005,shC=S?card('🍽 แชร์เงิน',S.items.length+' รายการ · '+(act?'🟢 ค้างอยู่':'✅ เคลียร์แล้ว'),so,!act,'lmpExpSh(this)'):'',h=[],put=0;
+  L.forEach(function(o){var d=o.d,c=o.c,cl=isClosed(d,c);if(cl&&!put&&shC&&act){h.push(shC);put=1;}
+    var ia=typeof instAt==='function'?instAt(d,today()):+d.inst,sub=(d.kind==='card'?'ผ่อนบัตร '+f(ia):ia>0?'ค่างวด '+f(ia):'ไม่กำหนดค่างวด')+(d.start&&d.start>today()?' · เริ่ม '+dmy(d.start):'')+' · '+(cl?'✅ ปิดแล้ว':'🟢 ผ่อนอยู่');
+    h.push(card(d.name,sub,c.P,cl,"lmpExp(this,'"+d.id+"')"));});
+  if(shC&&!put)h.push(shC);box.innerHTML=h.join('');}
+function lmpPerM(d){var C2=calc(d),P=C2.per.slice().reverse(),daily=!d.kind||d.kind==='daily';
+  var h=P.map(function(p){var st=p.idx===1?'0000':p.b,tx=daily?txOf(d.id).filter(function(t){return t.date>=st&&t.date<p.nb}).reverse():[];
+    return '<div class="mt mp'+(p.fc?' fc':'')+'" onclick="mTog(this)"><div><b><span class="ar">'+(tx.length?'▸':'')+'</span> '+(p.fc?'🔮 ':'')+dmy(p.b)+'</b><div class="md">ดอก '+f(p.int)+' · ดิว '+f(p.due)+' · '+(p.n||0)+' รายการ</div></div><div class="mr">'+(p.paid?'<span class="cr">Cr '+f(p.paid)+'</span>':'<span class="md">'+(p.fc?'คาดการณ์':'—')+'</span>')+'<div><b class="'+balCls(p.cP)+'">'+f(p.cP)+'</b></div></div></div>'+
+      '<div class="msub" style="display:none">'+tx.map(function(t){var b=t.type==='borrow';return mRow(b?'Dr':'Cr',b?'tb':'tr',t.note||(b?'Debit':'Credit'),dmy(t.date),f(t.amt),b?'dr':'cr',null)}).join('')+'</div>';}).join('');
+  return '<div class="mc mcol" onclick="mTog(this)"><div class="mn"><span class="ar">▸</span> 📅 สรุปรายงวด</div><div class="md">แตะเพื่อเปิด</div></div><div class="mlist" style="display:none">'+h+'</div>';}
+function lmpTxHtmlM(d){var X=lmpTxRows(d),c=X.c,bal=+d.openP||0,Rr=[];if(bal)Rr.push(mRow('ยกมา','ti','ยอดยกมา',dmy(d.start||''),f(bal),'dr',f(bal)));
+  X.E.forEach(function(e){var up=e.t!=='repay';bal+=up?e.amt:-e.amt;Rr.push(mRow(e.t==='int'?'ดอก':up?'Dr':'Cr',e.t==='int'?'ti':up?'tb':'tr',e.desc||(up?'Debit':'Credit'),dmy(e.date),f(e.amt),up?'dr':'cr',f(bal)));});
+  Rr.reverse();return mSum(c.tot.lent,c.tot.paid,c.P)+'<div class="mlist">'+(Rr.join('')||'<p class="md" style="padding:10px;margin:0">ยังไม่มีรายการ</p>')+'</div>'+lmpPerM(d);}
+function lmpShHtmlM(){var s=DB.shares;if(!s)return '<p class="muted">ไม่มีรายการแชร์</p>';var it=s.items.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}),bal=0,own=0,pd=0,Rr=[];
+  it.forEach(function(x){var up=!x.settle,a=up?x.mine:x.amt;if(!a)return;bal+=up?a:-a;if(up)own+=a;else pd+=a;Rr.push(mRow(up?'Dr':'Cr',up?'tb':'tr',x.title||'-',dmy(x.date)+(up&&x.payer!=='คุณ'?' · '+x.payer+' จ่าย '+f(x.amt):''),f(a),up?'dr':'cr',f(bal)));});
+  Rr.reverse();var ow=s.net<-0.005?-s.net:0;
+  return mSum(own,pd,ow)+(s.settle&&s.settle.length?'<p class="md" style="margin:0 0 8px">'+s.settle.map(function(x){return x.from+' → '+x.to+' <b class="dr">'+f(x.amt)+'</b>'}).join(' · ')+'</p>':'')+'<div class="mlist">'+Rr.join('')+'</div>';}
+function lmpDueM(){var L=DB.debtors.map(function(d){return dueNow(d)}).filter(function(x){return x&&x.due>0}),S=DB.shares,so=S&&S.net<-0.005?-S.net:0,t=0,td=today();
+  var card=function(nm,sub,due,pd,lf,det){return '<div class="mi"><div class="mt mh" onclick="mTog(this)"><div><div class="mn"><span class="ar">▸</span> '+nm+'</div><div class="md">'+sub+'</div></div><div class="mr"><b class="'+balCls(lf)+'">'+f(lf)+'</b><div class="md">ดิว '+f(due)+' · <span class="cr">Cr '+f(pd)+'</span></div></div></div><div class="msub" style="display:none">'+det+'</div></div>';};
+  var none='<p class="md" style="padding:8px 12px;margin:0">ยังไม่มีรายการในงวดนี้</p>';
+  var h=L.map(function(x){t+=x.left;var d=x.d,det;
+    if(d.kind==='card'||d.kind==='hist')det='<p class="md" style="padding:8px 12px;margin:0">ค่างวดผ่อน '+f(x.due)+'</p>';
+    else{var c=calc(d),p=c.per.find(function(y){return y.b<=td&&td<y.nb})||c.per[0],st=x.open||!p||p.idx===1?'0000':p.b,en=p&&!x.open?p.nb:'9999';
+      det=txOf(d.id).filter(function(t){return t.date>=st&&t.date<en&&t.date<=td}).reverse().map(function(t){var b=t.type==='borrow';return mRow(b?'Dr':'Cr',b?'tb':'tr',t.note||(b?'Debit':'Credit'),dmy(t.date),f(t.amt),b?'dr':'cr',null)}).join('')||none;}
+    return card(d.name,x.open?'ไม่กำหนดวันคืน':x.end?'ภายใน '+dmy(x.end):'',x.due,x.paid,x.left,det);}).join('');
+  if(so){t+=so;var it=S.items.slice().sort(function(a,b){return a.date<b.date?1:-1});h+=card('🍽 แชร์เงิน',S.items.length+' รายการ',so,0,so,it.map(function(x){var up=!x.settle,a=up?x.mine:x.amt;return a?mRow(up?'Dr':'Cr',up?'tb':'tr',x.title||'-',dmy(x.date),f(a),up?'dr':'cr',null):''}).join('')||none);}
+  showPop('💡 ยอดที่ต้องคืนงวดนี้',h?h+'<div class="mfoot"><span>รวม</span><b class="'+balCls(t)+'">'+f(t)+'</b></div>':'<p class="muted">ไม่มียอดที่ต้องคืนงวดนี้</p>');}
+(function(){var _d=lmpDue,_e=lmpExp,_s=lmpExpSh;
+  lmpDue=function(){return isM()?lmpDueM():_d();};
+  lmpExp=function(a,id){if(!isM())return _e(a,id);var d=getD(id);if(!d||!DB.debtors.some(function(x){return x.id===id}))return;showPop('📄 '+d.name,lmpTxHtmlM(d));};
+  lmpExpSh=function(a){if(!isM())return _s(a);showPop('🍽 แชร์เงิน',lmpShHtmlM());};})();

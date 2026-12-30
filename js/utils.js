@@ -38,7 +38,7 @@ function todayLine(labels){var td=today();return {id:'todayLine',afterDatasetsDr
 
 /* คลิกแถวงวด → popup รายการ trx ของงวดนั้น (วันที่ >= วันตัดรอบ และ < วันตัดรอบถัดไป) */
 function showPop(title,html){var bg=document.createElement('div');bg.style.cssText='position:fixed;inset:0;background:#0006;z-index:2000;display:flex;align-items:flex-start;justify-content:center;padding:60px 12px;overflow:auto';
-  bg.innerHTML='<div style="background:#fff;border-radius:12px;padding:18px;max-width:760px;width:100%;box-shadow:0 10px 40px #0004"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">'+title+'</h3><button class="btn g s">✕ ปิด</button></div><div style="margin-top:12px;overflow:auto">'+html+'</div></div>';
+  bg.className='spbg';bg.innerHTML='<div class="spbox" style="background:#fff;border-radius:12px;padding:18px;max-width:760px;width:100%;box-shadow:0 10px 40px #0004"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">'+title+'</h3><button class="btn g s">✕ ปิด</button></div><div style="margin-top:12px;overflow:auto">'+html+'</div></div>';
   function cl(){bg.remove();document.removeEventListener('keydown',k,true);}function k(e){if(e.key==='Escape'){cl();e.stopPropagation();e.preventDefault();}}
   bg.querySelector('button').onclick=cl;bg.onclick=function(e){if(e.target===bg)cl();};document.addEventListener('keydown',k,true);document.body.appendChild(bg);}
 function perTx(did,b,nb){var d=getD(did),ne=nb||nextB(b,+(d&&d.day)||1),st=(!d||!d.start||prevB(b,+d.day||1)<d.start)?'0000':b,tx=txOf(did).filter(function(t){return t.date>=st&&t.date<ne}).reverse(),inn=0,out=0;
