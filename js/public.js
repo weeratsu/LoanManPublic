@@ -21,9 +21,9 @@ function render(){var p=DB.people[0];$('who').textContent='👤 '+p.name;$('upd'
   var L=DB.debtors.map(function(d){return {d:d,c:calc(d,0,0)}}).sort(function(a,b){var x=isClosed(a.d,a.c)?1:0,y=isClosed(b.d,b.c)?1:0;return x-y||(b.d.start||'').localeCompare(a.d.start||'')});
   var T={P:0,I:0,paid:0,pI:0,n:0};L.forEach(function(o){var cl=isClosed(o.d,o.c);if(!cl){T.n++;T.I+=o.c.I;}T.P+=o.c.P;T.paid+=o.c.tot.paid;T.pI+=o.c.tot.paidI;});
   var DU=dueSum(L.map(function(o){return o.d})),SO=DB.shares&&DB.shares.net<-0.005?-DB.shares.net:0;DU.left+=SO;DU.due+=SO;$('kpis').innerHTML='<div class="kpi" style="grid-column:1/-1;background:#fff8e6;border-left:4px solid #e67e22;cursor:pointer" onclick="lmpDue()" title="คลิกดูรายละเอียด"><small>💡 ยอดที่ต้องคืนงวดนี้ (ทุกสัญญา ณ วันนี้)'+(DU.end?' · ภายใน '+dmy(DU.end):'')+'</small><b class="pos">'+f(DU.left)+'</b> <small>ดิว '+f(DU.due)+' · คืนแล้ว '+f(DU.paid)+'</small></div>';
-  $('cTbl').innerHTML='<table><tr><th class="l">สัญญา</th><th class="l">ประเภท</th><th>ดอก</th><th>ค่างวด</th><th class="l">เริ่ม</th><th>ยอดยกมา</th><th>ยืมเพิ่ม</th><th>ชำระแล้ว</th><th>ดอกเบี้ยรวม</th><th>คงเหลือ</th><th class="l">สถานะ</th></tr>'+L.map(function(o){var d=o.d,c=o.c,cl=isClosed(d,c);
-    return '<tr'+(cl?' class="closed"':'')+'><td class="l"><a href="#" onclick="$(\'selC\').value=\''+d.id+'\';renderC();lmpFlash();return false">'+d.name+'</a></td><td class="l">'+(KIND[d.kind]||KIND.daily)+(d.mname?' · '+d.mname:'')+'</td><td>'+d.rate+'%</td><td>'+f(+d.inst)+'</td><td class="l">'+(d.start||'')+'</td><td>'+f(+d.openP)+'</td><td class="pos">'+f(Math.max((c.tot.lent||0)-(+d.openP||0),0))+'</td><td>'+f(c.tot.paid)+'</td><td>'+f(c.tot.int)+'</td><td class="pos">'+f(c.P)+'</td><td class="l">'+(cl?'✅ ปิดแล้ว':'🟢 ผ่อนอยู่')+'</td></tr>'}).join('')+'</table>';
-  renderSh();lmpShRow();$('selC').innerHTML=L.map(function(o){return '<option value="'+o.d.id+'">'+o.d.name+(isClosed(o.d,o.c)?' (ปิดแล้ว)':'')+'</option>'}).join('');renderC();}
+  $('cTbl').innerHTML='<table><tr><th class="l">สัญญา</th><th class="l">ประเภท</th><th>ค่างวด</th><th class="l">เริ่ม</th><th>ยอดยกมา</th><th>ยืมเพิ่ม</th><th>ชำระแล้ว</th><th>คงเหลือ</th><th class="l">สถานะ</th></tr>'+L.map(function(o){var d=o.d,c=o.c,cl=isClosed(d,c);
+    return '<tr'+(cl?' class="closed"':'')+'><td class="l"><a href="#" onclick="lmpExp(this,\''+d.id+'\');return false">'+d.name+'</a></td><td class="l">'+(KIND[d.kind]||KIND.daily)+(d.mname?' · '+d.mname:'')+'</td><td>'+f(typeof instAt==='function'?instAt(d,today()):+d.inst)+'</td><td class="l">'+(d.start||'')+'</td><td>'+f(+d.openP)+'</td><td class="pos">'+f(Math.max((c.tot.lent||0)-(+d.openP||0),0))+'</td><td>'+f(c.tot.paid)+'</td><td class="pos">'+f(c.P)+'</td><td class="l">'+(cl?'✅ ปิดแล้ว':'🟢 ผ่อนอยู่')+'</td></tr>'}).join('')+'</table>';
+  renderSh();lmpShRow();try{$('selC').closest('.card').style.display='none';}catch(e){}try{$('shBox').closest('.card').style.display='none';}catch(e){}try{$('txTbl').closest('.card').style.display='none';}catch(e){}$('selC').innerHTML=L.map(function(o){return '<option value="'+o.d.id+'">'+o.d.name+(isClosed(o.d,o.c)?' (ปิดแล้ว)':'')+'</option>'}).join('');renderC();}
 function renderSh(){var s=DB.shares,el=$('shBox');if(!el)return;if(!s){el.parentNode.style.display='none';return;}el.parentNode.style.display='';
   var hd=s.net<-0.005?'คุณต้องจ่ายคืน <b class="pos">'+f(-s.net)+'</b>':s.net>0.005?'คุณจะได้คืน <b class="neg">'+f(s.net)+'</b>':'✅ เคลียร์แล้ว';
   el.innerHTML='<p>'+hd+'</p>'+(s.settle.length?'<p>'+s.settle.map(function(x){return x.from+' → '+x.to+' <b>'+f(x.amt)+'</b>'}).join('<br>')+'</p>':'')+
@@ -47,7 +47,7 @@ try{new MutationObserver(function(){clearTimeout(window.__cb);window.__cb=setTim
 
 function lmpShRow(){var s=DB.shares,tb=$('cTbl')&&$('cTbl').querySelector('table');if(!s||!tb)return;var n=tb.rows[0].cells.length,ow=s.net<-0.005?-s.net:0,tr=document.createElement('tr');if(!ow)tr.className='closed';
   var tot=s.items.reduce(function(a,x){return a+(x.settle?0:x.mine)},0),pd=s.items.reduce(function(a,x){return a+(x.settle?x.amt:0)},0);
-  for(var i=0;i<n;i++)tr.appendChild(document.createElement('td'));tr.cells[0].className='l';tr.cells[0].innerHTML='<a href="#" onclick="$(\'shBox\').scrollIntoView({behavior:\'smooth\'});return false">🍽 แชร์เงิน</a>';tr.cells[1].className='l';tr.cells[1].textContent=s.items.length+' รายการ';
+  for(var i=0;i<n;i++)tr.appendChild(document.createElement('td'));tr.cells[0].className='l';tr.cells[0].innerHTML='<a href="#" onclick="lmpExpSh(this);return false">🍽 แชร์เงิน</a>';tr.cells[1].className='l';tr.cells[1].textContent=s.items.length+' รายการ';
   tr.cells[n-4].textContent=f(tot);tr.cells[n-3].textContent=f(pd);tr.cells[n-2].className='pos';tr.cells[n-2].textContent=f(ow);tr.cells[n-1].className='l';tr.cells[n-1].textContent=ow?'🟢 ค้างอยู่':'✅ เคลียร์แล้ว';
   var fc=[].find.call(tb.rows,function(r,i){return i>0&&r.classList.contains('closed')});if(ow&&fc)fc.parentNode.insertBefore(tr,fc);else tb.rows[0].parentNode.appendChild(tr);}
 function lmpDet(x){var td=today(),d=x.d,c=calc(d),p=c.per.find(function(y){return y.b<=td&&td<y.nb})||c.per[0],st=x.open||!p||p.idx===1?'0000':p.b,en=p&&!x.open?p.nb:'9999';
@@ -61,3 +61,38 @@ function lmpDue(){var L=DB.debtors.map(function(d){return dueNow(d)}).filter(fun
   var h=L.map(function(x){t+=x.left;return row(x.d.name,x.due,x.paid,x.left,x.open?'ไม่กำหนดวันคืน':x.end?'ภายใน '+dmy(x.end):'',lmpDet(x));}).join('');
   if(so){t+=so;h+=row('🍽 แชร์เงิน',so,0,so,'',lmpShDet());}
   showPop('💡 ยอดที่ต้องคืนงวดนี้',h?'<p class="muted">กดแต่ละแถวเพื่อดูรายละเอียด</p><table><tr><th class="l">รายการ</th><th>ดิว</th><th>คืนแล้ว</th><th>คงเหลือ</th><th class="l">กำหนด</th></tr>'+h+'<tr class="tot"><td class="l">รวม</td><td></td><td></td><td>'+f(t)+'</td><td></td></tr></table>':'<p class="muted">ไม่มียอดที่ต้องคืนงวดนี้</p>');}
+
+/* ---- Debtor view: กดชื่อสัญญา → แตกแถวประวัติธุรกรรม (read-only, ข้อมูลเฉพาะของลูกหนี้ที่ปลดล็อก PIN) ---- */
+function lmpTxRows(d){var c=calc(d,0,0),td=today(),E=[],R=c.per.filter(function(p){return !p.fc});
+  if(d.kind==='card'||d.kind==='hist'){R.forEach(function(p){if(p.int>0.005)E.push({date:p.b,o:0,t:'int',amt:p.int,desc:'ดอกเบี้ย/ค่าธรรมเนียม งวด #'+p.idx});if(p.paid>0)E.push({date:p.pd||p.b,o:1,t:'repay',amt:p.paid,desc:'ชำระงวด #'+p.idx});});}
+  else{R.forEach(function(p){if(p.int>0.005)E.push({date:p.b,o:0,t:'int',amt:p.int,desc:'ดอกเบี้ยงวด '+dmy(p.b)+' ('+p.days+' วัน)'});});
+    txOf(d.id).filter(function(t){return t.date<=td}).forEach(function(t){E.push({date:t.date,o:1,t:t.type,amt:+t.amt||0,desc:t.note||''});});}
+  E.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.o-b.o});return {c:c,E:E};}
+function lmpTxHtml(d){var X=lmpTxRows(d),c=X.c,bal=+d.openP||0,lent=+d.openP||0,paid=0,TY={borrow:['ยืม','tb'],repay:['คืน','tr'],int:['ดอกเบี้ย','ti']};
+  var rows=(bal?'<tr><td class="l">'+dmy(d.start||'')+'</td><td class="l">ยอดยกมา</td><td class="l"><span class="tag ti">ยกมา</span></td><td class="pos">'+f(bal)+'</td><td></td><td><b>'+f(bal)+'</b></td></tr>':'');
+  X.E.forEach(function(e){var up=e.t!=='repay';bal+=up?e.amt:-e.amt;if(e.t==='borrow')lent+=e.amt;if(e.t==='repay')paid+=e.amt;var ty=TY[e.t]||[e.t,'ti'];
+    rows+='<tr><td class="l">'+dmy(e.date)+'</td><td class="l">'+(e.desc||'-')+'</td><td class="l"><span class="tag '+ty[1]+'">'+ty[0]+'</span></td><td class="pos">'+(up?f(e.amt):'')+'</td><td class="neg">'+(up?'':f(e.amt))+'</td><td><b>'+f(bal)+'</b></td></tr>';});
+  rows=rows.split('</tr>').filter(function(x){return x}).reverse().map(function(x){return x+'</tr>'}).join('');
+  var S='<div class="xsum"><div><small>ยอดยืมสะสม</small><b class="pos">'+f(c.tot.lent||lent)+'</b></div><div><small>ยอดชำระคืนสะสม</small><b class="neg">'+f(c.tot.paid)+'</b></div><div><small>ยอดคงเหลือ</small><b class="pos">'+f(c.P)+'</b></div></div>';
+  var T='<div class="tw"><table><tr><th class="l">วันที่</th><th class="l">รายละเอียด</th><th class="l">ประเภท</th><th>ยืมเพิ่ม</th><th>ชำระคืน</th><th>คงเหลือ</th></tr>'+(rows||'<tr><td colspan="6" class="l muted">ยังไม่มีรายการ</td></tr>')+'</table></div>';
+  var sc=$('selC'),ph='';try{sc.value=d.id;renderC();ph=$('perTbl').innerHTML;}catch(e){}
+  return S+T+'<details class="xper"><summary>📅 สรุปรายงวด</summary><div class="tw">'+ph+'</div></details>';}
+function lmpExp(a,id){var tr=a.closest('tr'),nx=tr.nextElementSibling;if(nx&&nx.classList.contains('xrow')&&nx.dataset.id===id){nx.remove();tr.classList.remove('xon');return;}
+  var d=getD(id);if(!d||!DB.debtors.some(function(x){return x.id===id}))return;var x=document.createElement('tr');x.className='xrow';x.dataset.id=id;
+  var td=document.createElement('td');td.colSpan=tr.cells.length;td.innerHTML=lmpTxHtml(d);x.appendChild(td);tr.parentNode.insertBefore(x,tr.nextSibling);tr.classList.add('xon');}
+
+/* แชร์เงิน: แตกแถวเหมือนสัญญา */
+function lmpShHtml(){var s=DB.shares;if(!s)return '<p class="muted">ไม่มีรายการแชร์</p>';var it=s.items.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}),bal=0,own=0,pd=0,rows='';
+  it.forEach(function(x){var up=!x.settle,a=up?x.mine:x.amt;if(!a)return;bal+=up?a:-a;if(up)own+=a;else pd+=a;
+    rows+='<tr><td class="l">'+dmy(x.date)+'</td><td class="l">'+(x.title||'-')+(up&&x.payer!=='คุณ'?' <span class="muted">· '+x.payer+' จ่าย '+f(x.amt)+'</span>':'')+'</td><td class="l"><span class="tag '+(up?'tb">แชร์':'tr">โอนคืน')+'</span></td><td class="pos">'+(up?f(a):'')+'</td><td class="neg">'+(up?'':f(a))+'</td><td><b>'+f(bal)+'</b></td></tr>';});
+  rows=rows.split('</tr>').filter(function(x){return x}).reverse().map(function(x){return x+'</tr>'}).join('');
+  var ow=s.net<-0.005?-s.net:0;
+  return '<div class="xsum"><div><small>ส่วนของคุณสะสม</small><b class="pos">'+f(own)+'</b></div><div><small>โอนคืนแล้ว</small><b class="neg">'+f(pd)+'</b></div><div><small>ยอดคงเหลือ</small><b class="pos">'+f(ow)+'</b></div></div>'+
+   (s.settle&&s.settle.length?'<p class="muted">'+s.settle.map(function(x){return x.from+' → '+x.to+' <b>'+f(x.amt)+'</b>'}).join(' · ')+'</p>':'')+
+   '<div class="tw"><table><tr><th class="l">วันที่</th><th class="l">รายการ</th><th class="l">ประเภท</th><th>ส่วนของคุณ</th><th>โอนคืน</th><th>คงเหลือ</th></tr>'+(rows||'<tr><td colspan="6" class="l muted">ยังไม่มีรายการ</td></tr>')+'</table></div>';}
+function lmpExpSh(a){var tr=a.closest('tr'),nx=tr.nextElementSibling;if(nx&&nx.classList.contains('xrow')&&nx.dataset.id==='__sh'){nx.remove();tr.classList.remove('xon');return;}
+  var x=document.createElement('tr');x.className='xrow';x.dataset.id='__sh';var td=document.createElement('td');td.colSpan=tr.cells.length;td.innerHTML=lmpShHtml();x.appendChild(td);tr.parentNode.insertBefore(x,tr.nextSibling);tr.classList.add('xon');}
+
+/* เปิดเป็น popup แทนแตกแถว (ประกาศทีหลัง = ใช้ตัวนี้) */
+function lmpExp(a,id){var d=getD(id);if(!d||!DB.debtors.some(function(x){return x.id===id}))return;showPop('📄 '+d.name,lmpTxHtml(d));}
+function lmpExpSh(a){showPop('🍽 แชร์เงิน',lmpShHtml());}
